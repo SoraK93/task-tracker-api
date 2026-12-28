@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, model_validator
 from itertools import count
 from typing import ClassVar
@@ -22,18 +22,26 @@ class Task(TaskModel):
         return self
         
 
-taskList: list[Task] = []
+taskList: dict[int, Task] = {}
 
 
-@app.get("/tasks", response_model=list[Task], status_code=200)
+@app.get("/tasks", response_model=dict[int, Task], status_code=200)
 async def get_tasks():
     return taskList
+
+
+@app.get("/tasks/{id}", response_model=Task, status_code=200)
+async def get_task_by_id(id: int):
+    task = taskList.get(id, None)
+    if task is None:
+        raise HTTPException(status_code=404, detail=f"Error: Not Found.\nTask ID=[{id}] incorrect.")
+    return task
 
 
 @app.post("/tasks", response_model=Task, status_code=201)
 async def add_tasks(task: TaskModel):
     new_task = Task(**task.model_dump())
-    taskList.append(new_task)
+    taskList[new_task.id] = new_task
     return new_task
 
 
