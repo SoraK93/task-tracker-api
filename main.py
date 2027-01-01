@@ -6,12 +6,12 @@ from typing import ClassVar
 app = FastAPI()
 
 
-class TaskModel(BaseModel):
+class TaskData(BaseModel):
     title: str = Field(description="Details of the current task", min_length=1, max_length=500)
     done: bool = Field(description="Status of current task", default=False)
 
 
-class Task(TaskModel):
+class Task(TaskData):
     _counter: ClassVar[count] = count(1)
     id: int = Field(default=0)
     
@@ -39,14 +39,14 @@ async def get_task_by_id(id: int):
 
 
 @app.post("/tasks", response_model=Task, status_code=201)
-async def add_tasks(task: TaskModel):
+async def add_tasks(task: TaskData):
     new_task = Task(**task.model_dump())
     task_db[new_task.id] = new_task
     return new_task
 
 
 @app.put("/tasks/{id}", response_model=Task, status_code=200)
-async def update_task_by_id(id: int, task: TaskModel):
+async def update_task_by_id(id: int, task: TaskData):
     if id not in task_db:
         raise HTTPException(status_code=404, detail=f"Error: Not Found.\nTask ID=[{id}] incorrect.")
     task_db[id] = Task(id=task_db[id].id, **task.model_dump())
